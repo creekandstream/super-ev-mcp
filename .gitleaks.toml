@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated dependencies, build and proof output"
+paths = ['''(^|/)(node_modules|dist|coverage|proof|\.git)/''']

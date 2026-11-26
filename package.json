@@ -1,0 +1,52 @@
+{
+  "name": "super-ev-mcp",
+  "version": "1.0.0",
+  "description": "Super EV MCP. Talk to your Tesla from any AI assistant. Unofficial, not affiliated with Tesla, Inc.",
+  "keywords": [
+    "super-ev-mcp",
+    "mcp",
+    "tesla",
+    "fleet-api",
+    "model-context-protocol",
+    "claude",
+    "ai",
+    "ev"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/originalgangsta/super-ev-mcp.git"
+  },
+  "homepage": "https://github.com/originalgangsta/super-ev-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/originalgangsta/super-ev-mcp/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "super-ev-mcp": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "secret-scan": "gitleaks dir . --redact --no-banner"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.12"
+  }
+}

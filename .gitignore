@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*tokens*.json
+config/
+.config/
+node_modules/
+dist/
+coverage/
+proof/
+TASK*.md

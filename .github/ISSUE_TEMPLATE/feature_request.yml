@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement to Super EV MCP
+body:
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case
+      description: What are you trying to do, and where do you get stuck?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed improvement
+      description: Describe what you would like to happen.
+    validations:
+      required: true

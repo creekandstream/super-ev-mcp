@@ -1,0 +1,20 @@
+name: Bug report
+description: Report a reproducible problem
+body:
+  - type: markdown
+    attributes:
+      value: Redact VINs, tokens, and vehicle location from reports, logs, and screenshots.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the Super EV MCP version, Node.js version, OS, and MCP client.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include expected and actual behavior. Use synthetic data in examples.
+    validations:
+      required: true
