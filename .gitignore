@@ -11,3 +11,5 @@ dist/
 coverage/
 proof/
 TASK*.md
+
+.DS_Store
