@@ -15,6 +15,8 @@
 
 **Unofficial, not affiliated with Tesla, Inc.**
 
+Made by [Creek and Stream](https://creekandstream.com).
+
 Super EV MCP is a local stdio MCP server for Tesla’s Fleet API. Use your own
 Tesla developer application, your own domain, and your own virtual key to
 check vehicle status and send commands through Tesla’s HTTPS command proxy.

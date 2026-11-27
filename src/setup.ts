@@ -7,6 +7,8 @@ import { credentials, exchange, tokenUrl } from "./auth.js";
 import { type Config, type Region, outsideGit, publicKeyPath, regions, UserError } from "./config.js";
 import { HttpError, jsonRequest } from "./fleet.js";
 
+const partnerScope = "openid vehicle_device_data vehicle_cmds vehicle_charging_cmds vehicle_location";
+
 export async function partnerRegister(config: Config, domain: string, dryRun: boolean,
   checkOnly = false, print = console.log, request = fetch) {
   if (domain.length > 253 ||
@@ -25,7 +27,7 @@ export async function partnerRegister(config: Config, domain: string, dryRun: bo
     const register = fleet + "/api/1/partner_accounts";
     const check = register + "/public_key?" + new URLSearchParams({ domain }).toString();
     if (dryRun) {
-      print(`[${region.toUpperCase()}] POST ${tokenUrl(region)} (grant_type=client_credentials, audience=${fleet})`);
+      print(`[${region.toUpperCase()}] POST ${tokenUrl(region)} (grant_type=client_credentials, audience=${fleet}, scope=${partnerScope})`);
       if (!checkOnly) print(`POST ${register} (domain=${domain})`);
       print(`GET ${check}`);
       continue;
@@ -36,8 +38,8 @@ export async function partnerRegister(config: Config, domain: string, dryRun: bo
     }
     const { id, secret } = credentials(config, region);
     const { access_token } = z.object({ access_token: z.string().min(1) }).parse(await exchange(region,
-      new URLSearchParams({ grant_type: "client_credentials", audience: fleet, client_id: id,
-        client_secret: secret }), request));
+      new URLSearchParams({ grant_type: "client_credentials", audience: fleet, scope: partnerScope,
+        client_id: id, client_secret: secret }), request));
     if (!checkOnly) {
       try {
         await jsonRequest(register, access_token, { domain }, request);

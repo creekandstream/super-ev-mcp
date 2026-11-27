@@ -11,6 +11,7 @@ import { Fleet } from "../src/fleet.js";
 import { audit, createServer } from "../src/server.js";
 import { keygen, partnerRegister } from "../src/setup.js";
 
+const partnerScope = "openid vehicle_device_data vehicle_cmds vehicle_charging_cmds vehicle_location";
 const vin = "X".repeat(13) + "0001";
 let dir: string;
 let config: Config;
@@ -74,11 +75,28 @@ test("prints a secret-free plan for each region without making requests", async 
   expect(request).not.toHaveBeenCalled();
   const output = print.mock.calls.flat().join("\n");
   for (const { fleet, auth } of Object.values(regions)) {
-    expect(output).toContain(`POST ${auth}/oauth2/v3/token`);
+    expect(output).toContain(
+      `POST ${auth}/oauth2/v3/token (grant_type=client_credentials, audience=${fleet}, scope=${partnerScope})`);
     expect(output).toContain(`POST ${fleet}/api/1/partner_accounts`);
     expect(output).toContain(`GET ${fleet}/api/1/partner_accounts/public_key?domain=example.com`);
   }
   expect(output).not.toContain("placeholder-");
+});
+
+test("requests the partner scopes for each public key check", async () => {
+  const request = vi.fn<typeof fetch>(async (url, init) => {
+    if (String(url).endsWith("/oauth2/v3/token")) {
+      expect(init?.method).toBe("POST");
+      const body = init?.body as URLSearchParams;
+      expect(body.get("grant_type")).toBe("client_credentials");
+      expect(body.get("scope")).toBe(partnerScope);
+      return Response.json({ access_token: "placeholder-access" });
+    }
+    expect(String(url)).toMatch(/\/partner_accounts\/public_key\?domain=example\.com$/);
+    return Response.json({ response: {} });
+  });
+  await partnerRegister(config, "example.com", false, true, vi.fn(), request);
+  expect(request).toHaveBeenCalledTimes(4);
 });
 
 test("reads cached data while asleep and projects out vehicle and location details", async () => {
