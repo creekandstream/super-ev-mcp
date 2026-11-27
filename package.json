@@ -14,11 +14,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/originalgangsta/super-ev-mcp.git"
+    "url": "https://github.com/creekandstream/super-ev-mcp.git"
   },
-  "homepage": "https://github.com/originalgangsta/super-ev-mcp#readme",
+  "homepage": "https://github.com/creekandstream/super-ev-mcp#readme",
   "bugs": {
-    "url": "https://github.com/originalgangsta/super-ev-mcp/issues"
+    "url": "https://github.com/creekandstream/super-ev-mcp/issues"
   },
   "license": "MIT",
   "type": "module",

@@ -4,7 +4,7 @@ Report vulnerabilities privately using GitHub private vulnerability reporting.
 Open the repository’s **Security** tab, select **Advisories**, and choose
 **Report a vulnerability**. Use the advisory to coordinate disclosure and keep
 vulnerabilities out of public issues.
-[Report privately](https://github.com/originalgangsta/super-ev-mcp/security/advisories/new)
+[Report privately](https://github.com/creekandstream/super-ev-mcp/security/advisories/new)
 
 ## Scope
 

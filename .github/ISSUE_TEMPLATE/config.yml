@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a vulnerability privately
-    url: https://github.com/originalgangsta/super-ev-mcp/blob/main/SECURITY.md
+    url: https://github.com/creekandstream/super-ev-mcp/blob/main/SECURITY.md
     about: Follow the security policy to submit a private vulnerability report.
