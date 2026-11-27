@@ -69,10 +69,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   if (proxyUrl.protocol !== "https:" || proxyUrl.href !== proxyUrl.origin + "/") {
     throw new UserError("TESLA_PROXY_URL must be an HTTPS origin.");
   }
-  const redirect = new URL(env.TESLA_REDIRECT_URI ?? "http://127.0.0.1:9876/callback");
-  if (redirect.protocol !== "http:" || !["127.0.0.1", "[::1]"].includes(redirect.hostname) ||
+  const redirect = new URL(env.TESLA_REDIRECT_URI ?? "http://localhost:9876/callback");
+  if (redirect.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(redirect.hostname) ||
       !redirect.port || redirect.search || redirect.hash || redirect.username || redirect.password) {
-    throw new UserError("TESLA_REDIRECT_URI must be an HTTP loopback IP with an explicit port and no query or fragment.");
+    throw new UserError("TESLA_REDIRECT_URI must be an HTTP localhost or loopback address with an explicit port and no query or fragment.");
   }
   const file = (name: string) => {
     const path = outsideGit(join(dir, name));

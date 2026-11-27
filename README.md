@@ -69,7 +69,7 @@ Demo coming soon
    the `super-ev-mcp` executable when installed with npm.
 2. Register your application in the Tesla developer portal. Set your allowed
    origin to your own domain, such as `https://example.com`, and register the
-   exact loopback redirect URI, by default `http://127.0.0.1:9876/callback`.
+   exact loopback redirect URI, by default `http://localhost:9876/callback`.
    Set your app ID and secret as `TESLA_CLIENT_ID` and `TESLA_CLIENT_SECRET`
    in the environment that starts the server and CLI. Set `TESLA_REGION` to
    `na`, `eu`, or `cn` for your Tesla login. China needs a separate developer
