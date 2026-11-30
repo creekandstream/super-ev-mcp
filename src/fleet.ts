@@ -211,6 +211,9 @@ export class Fleet {
     try {
       result = await this.send(this.config, `/api/1/vehicles/${vin}/command/${command}`, token, body);
     } catch (error) {
+      if (command === "navigation_request" && error instanceof HttpError && error.status === 400) {
+        throw new UserError("Tesla rejected the navigation destination. Pass a full street address including the city, region, and postal code where applicable.");
+      }
       if (error instanceof HttpError && error.status < 500 && ![408, 425, 499].includes(error.status)) throw error;
       throw new UserError("Command outcome is uncertain. Verify the vehicle state before sending another request.");
     }

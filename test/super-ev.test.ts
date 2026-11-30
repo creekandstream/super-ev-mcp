@@ -7,7 +7,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { authorization, defaultScopes, TokenStore } from "../src/auth.js";
 import { loadConfig, regions, type Config } from "../src/config.js";
-import { Fleet } from "../src/fleet.js";
+import { Fleet, HttpError } from "../src/fleet.js";
 import { audit, createServer } from "../src/server.js";
 import { keygen, partnerRegister } from "../src/setup.js";
 
@@ -178,6 +178,76 @@ test("unlock and trunks request confirmation before any Fleet or proxy call", as
     expect(send).toHaveBeenCalledExactlyOnceWith(config, `/api/1/vehicles/${vin}/command/actuate_trunk`,
       "placeholder-access", { which_trunk: "front" });
   } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+const streetAddress = "5020 Norton Healthcare Blvd #634c, Louisville, KY 40241";
+const costcoAddress = "5020 Norton Healthcare Boulevard, Louisville, Kentucky 40241, United States";
+const costco = { properties: {
+  name: "Costco", housenumber: "5020", street: "Norton Healthcare Boulevard",
+  city: "Louisville", state: "Kentucky", postcode: "40241", country: "United States",
+} };
+
+test.each([
+  { scenario: "resolved business", destination: "Costco Wholesale, Norton Healthcare Boulevard, Louisville, KY",
+    lookup: [costco], sent: costcoAddress },
+  { scenario: "street address", destination: streetAddress, sent: streetAddress },
+  { scenario: "no result", destination: "Costco Wholesale", lookup: [], message: "No street address matched" },
+  { scenario: "lookup outage", destination: "Costco Wholesale", lookup: null, message: "Place lookup is unavailable" },
+  { scenario: "ambiguous chain", destination: "Costco Wholesale",
+    lookup: [costco, { properties: { ...costco.properties, housenumber: "3408", street: "Bardstown Road" } }],
+    message: "Several addresses match" },
+  { scenario: "Tesla rejects resolved address", destination: "Costco Wholesale", lookup: [costco],
+    sent: costcoAddress, rejected: true, message: "Tesla rejected the navigation destination" },
+])("send_navigation handles $scenario", async ({ destination, lookup, sent, rejected, message }) => {
+  const geocode = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    lookup === null ? new Response(null, { status: 503 }) : Response.json({ features: lookup }));
+  const { fleet, request, send } = mockFleet(url => url.pathname.endsWith("/fleet_status")
+    ? { key_paired_vins: [vin], vehicle_info: { [vin]: { vehicle_command_protocol_required: true } } }
+    : { state: "online" });
+  if (rejected) send.mockRejectedValueOnce(new HttpError(400));
+  const command = vi.spyOn(fleet, "command");
+  const server = createServer(config, undefined, fleet);
+  const client = new Client({ name: "test-client", version: "1" });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+  try {
+    const response = await client.callTool({
+      name: "send_navigation", arguments: { vehicle: vin, destination, wake: false },
+    });
+    if (lookup === undefined) {
+      expect(geocode).not.toHaveBeenCalled();
+    } else {
+      expect(geocode).toHaveBeenCalledTimes(1);
+      const url = new URL(String(geocode.mock.calls[0][0]));
+      expect(url.origin + url.pathname).toBe("https://photon.komoot.io/api/");
+      expect(url.searchParams.get("q")).toBe(destination);
+    }
+    if (sent) {
+      const body = {
+        type: "share_ext_content_raw", value: { "android.intent.extra.TEXT": sent },
+        locale: "en-US", timestamp_ms: expect.stringMatching(/^\d+$/),
+      };
+      expect(command).toHaveBeenCalledExactlyOnceWith(vin, "navigation_request", body, false);
+      expect(send).toHaveBeenCalledExactlyOnceWith(config, `/api/1/vehicles/${vin}/command/navigation_request`,
+        "placeholder-access", body);
+      if (lookup) expect(geocode).toHaveBeenCalledBefore(request);
+    } else {
+      expect(request).not.toHaveBeenCalled();
+      expect(command).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
+    }
+    expect(response.isError).toBe(Boolean(message));
+    expect(response.content).toEqual([{
+      type: "text",
+      text: message ? expect.stringContaining(message) : JSON.stringify({ vehicle: "0001", result: true }),
+    }]);
+    expect(JSON.stringify(response.content)).not.toContain("HTTP 400");
+  } finally {
+    geocode.mockRestore();
     await client.close();
     await server.close();
   }

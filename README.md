@@ -172,8 +172,18 @@ configuration mechanism.
 | `unlock` | Unlock the vehicle. | By default | Yes |
 | `open_trunk`, `open_frunk` | Actuate the rear trunk or open the frunk. | By default | Yes |
 | `honk`, `flash_lights` | Signal from the vehicle. | By default | No |
-| `send_navigation` | Share a destination through the proxy’s Fleet REST forwarding. | By default | No |
+| `send_navigation` | Share a destination through the proxy’s Fleet REST forwarding. Accepts a street address or a place name. Add a city, neighborhood, or street to distinguish branches. | By default | No |
 | `login` | Start browser authorization in clients with MCP URL elicitation. | No | No |
+
+For place names, `send_navigation` sends the destination text to the public
+[Photon geocoder](https://github.com/komoot/photon), which uses
+[OpenStreetMap data](https://www.openstreetmap.org/copyright) and requires no API key.
+A single matching street address is forwarded to Tesla. If the lookup returns
+multiple addresses or cannot find one, the tool asks for more detail. For
+example, use `Costco Wholesale, Norton Healthcare Boulevard, Louisville, KY`
+to specify the branch. The lookup uses no vehicle location and runs before
+any Fleet call. Recognized street addresses go directly through the existing
+Tesla command path, with the usual wake setting.
 
 Vehicle tools take `vehicle` as the four-character VIN suffix. Supply the full
 VIN when two vehicles share a suffix. Output uses the suffix. Cached snapshots

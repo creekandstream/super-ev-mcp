@@ -6,6 +6,7 @@ import { z } from "zod";
 import { startLogin, TokenStore } from "./auth.js";
 import { type Config, UserError } from "./config.js";
 import { Fleet } from "./fleet.js";
+import { navigationAddress } from "./navigation.js";
 
 const vehicle = z.string().regex(/^(?:[A-HJ-NPR-Z0-9]{4}|[A-HJ-NPR-Z0-9]{17})$/i)
   .transform(value => value.toUpperCase()).describe("VIN suffix from list_vehicles, or full VIN if suffixes collide");
@@ -94,7 +95,7 @@ export function createServer(config: Config, store = new TokenStore(config), fle
   }, args => run("fleet_status", args, async () => fleet.readiness(await fleet.resolve(args.vehicle))));
 
   function command<Shape extends z.ZodRawShape>(tool: string, description: string, route: string,
-    shape: Shape, body: (input: z.output<z.ZodObject<Shape>>) => Record<string, unknown>,
+    shape: Shape, body: (input: z.output<z.ZodObject<Shape>>) => Record<string, unknown> | Promise<Record<string, unknown>>,
     options: { confirm?: boolean; idempotent?: boolean } = {}) {
     // Parse the command-specific fields here to preserve the inference of the generic schema.
     const fields = z.object(shape);
@@ -105,8 +106,10 @@ export function createServer(config: Config, store = new TokenStore(config), fle
       annotations: { openWorldHint: true, destructiveHint: !!options.confirm, idempotentHint: !!options.idempotent },
     }, input => {
       const args = input as typeof input & { confirm?: boolean };
-      return run(tool, args, async () =>
-        fleet.command(await fleet.resolve(args.vehicle), route, body(fields.parse(input)), args.wake), options.confirm);
+      return run(tool, args, async () => {
+        const payload = await body(fields.parse(input));
+        return fleet.command(await fleet.resolve(args.vehicle), route, payload, args.wake);
+      }, options.confirm);
     });
   }
 
@@ -128,8 +131,8 @@ export function createServer(config: Config, store = new TokenStore(config), fle
   command("honk", "Honk the horn.", "honk_horn", {}, () => ({}));
   command("flash_lights", "Flash the vehicle lights.", "flash_lights", {}, () => ({}));
   command("send_navigation", "Share a destination with the in-car navigation system.", "navigation_request",
-    { destination: z.string().trim().min(1).max(512) }, ({ destination }) => ({
-      type: "share_ext_content_raw", value: { "android.intent.extra.TEXT": destination },
+    { destination: z.string().trim().min(1).max(512).describe("Enter a street address or a place name. Include the city or neighborhood for businesses with multiple locations.") }, async ({ destination }) => ({
+      type: "share_ext_content_raw", value: { "android.intent.extra.TEXT": await navigationAddress(destination) },
       locale: "en-US", timestamp_ms: Date.now().toString(),
     }));
 
