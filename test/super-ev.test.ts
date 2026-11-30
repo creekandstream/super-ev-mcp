@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { authorization, defaultScopes, TokenStore } from "../src/auth.js";
 import { loadConfig, regions, type Config } from "../src/config.js";
 import { Fleet, HttpError } from "../src/fleet.js";
+import { navigationAddress } from "../src/navigation.js";
 import { audit, createServer } from "../src/server.js";
 import { keygen, partnerRegister } from "../src/setup.js";
 
@@ -189,6 +190,23 @@ const costco = { properties: {
   name: "Costco", housenumber: "5020", street: "Norton Healthcare Boulevard",
   city: "Louisville", state: "Kentucky", postcode: "40241", country: "United States",
 } };
+
+test.each(["AbortError", "TimeoutError"])("Photon retries after %s", async (errorName) => {
+  const geocode = vi.spyOn(globalThis, "fetch")
+    .mockRejectedValueOnce(new DOMException("Lookup timed out", errorName))
+    .mockResolvedValueOnce(Response.json({ features: [costco] }));
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  try {
+    await expect(navigationAddress("Costco Wholesale, Norton Healthcare Boulevard, Louisville, KY"))
+      .resolves.toBe(costcoAddress);
+    expect(geocode).toHaveBeenCalledTimes(2);
+    expect(timeout.mock.calls).toEqual([[15000], [15000]]);
+    expect(geocode.mock.calls[0][1]?.signal).not.toBe(geocode.mock.calls[1][1]?.signal);
+  } finally {
+    timeout.mockRestore();
+    geocode.mockRestore();
+  }
+});
 
 test.each([
   { scenario: "resolved business", destination: "Costco Wholesale, Norton Healthcare Boulevard, Louisville, KY",

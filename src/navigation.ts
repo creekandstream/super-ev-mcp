@@ -24,12 +24,19 @@ export async function navigationAddress(destination: string): Promise<string> {
 
   const url = new URL("https://photon.komoot.io/api/");
   url.search = new URLSearchParams({ q: destination, limit: "10", lang: "en" }).toString();
-  let result: z.infer<typeof photonResponse>;
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: "error" });
-    if (!response.ok) throw new Error("Place lookup failed");
-    result = photonResponse.parse(await response.json());
-  } catch {
+  let result: z.infer<typeof photonResponse> | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: "error" });
+      if (!response.ok) break;
+      result = photonResponse.parse(await response.json());
+      break;
+    } catch (error) {
+      if (!(error instanceof Error &&
+          (error instanceof TypeError || error.name === "AbortError" || error.name === "TimeoutError"))) break;
+    }
+  }
+  if (!result) {
     throw new UserError("Place lookup is unavailable. Try again or pass a full street address.");
   }
 
