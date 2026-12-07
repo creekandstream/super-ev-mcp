@@ -6,6 +6,6 @@ Describe the problem and what changed.
 
 List the checks you ran and their results.
 
-- [ ] Build, tests, and secret scan pass.
+- [ ] `npm run check` and `npm run secret-scan` pass.
 - [ ] Documentation reflects any user-facing behavior changes.
 - [ ] Fixtures and shared logs contain only synthetic data.

@@ -36,8 +36,10 @@
   ],
   "scripts": {
     "build": "tsc",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit -p tsconfig.check.json",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm audit --omit=dev --audit-level=high",
     "secret-scan": "gitleaks dir . --redact --no-banner"
   },
   "dependencies": {
