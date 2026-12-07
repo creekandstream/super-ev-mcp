@@ -8,6 +8,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The project was renamed from Super Tes&#108;a to Super EV MCP to avoid using
   “Tesla” in the app name under the Fleet API agreement.
+- Project links now point to the `creekandstream` GitHub organization.
 
 ### Added
 
@@ -20,3 +21,12 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Climate, charging, locks, trunk and frunk, horn, lights, and navigation tools.
 - Explicit confirmation for unlocking and trunk or frunk commands, plus a
   redacted local audit log.
+
+### Fixed
+
+- Browser login accepts `http://localhost` redirect URIs for Tesla OAuth.
+- Partner registration requests vehicle scopes so `partner-register --check-only`
+  can verify regional registration.
+- `send_navigation` resolves place names to street addresses before sending them
+  to the vehicle.
+- Photon place lookups allow more time to respond and retry once on failure.
