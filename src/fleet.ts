@@ -97,7 +97,8 @@ export class Fleet {
   private waking = new Map<string, Promise<void>>();
 
   constructor(private config: Config, private tokens: { accessToken(): Promise<string> },
-    private request = fetch, private send = proxyCommand, private pause = wait) {}
+    private request = fetch, private send = proxyCommand,
+    private pause: (ms: number) => Promise<unknown> = wait) {}
 
   private async api(path: string, body?: ObjectData) {
     return jsonRequest(regions[this.config.region].fleet + "/api/1/vehicles" + path,
