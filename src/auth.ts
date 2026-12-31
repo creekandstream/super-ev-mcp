@@ -4,7 +4,7 @@ import { mkdir, open, rename, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname } from "node:path";
 import { z } from "zod";
-import { type Config, type Region, outsideGit, regions, UserError } from "./config.js";
+import { type Config, type Region, outsideGit, regions, REQUEST_TIMEOUT_MS, UserError } from "./config.js";
 
 export const defaultScopes = ["openid", "offline_access", "vehicle_device_data", "vehicle_cmds",
   "vehicle_charging_cmds", "vehicle_location"];
@@ -41,7 +41,7 @@ export async function exchange(region: Region, body: URLSearchParams, request = 
   let response: Response;
   try {
     response = await request(tokenUrl(region), {
-      method: "POST", body, redirect: "error", signal: AbortSignal.timeout(15000),
+      method: "POST", body, redirect: "error", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch {
     throw new UserError("Tesla authentication could not be reached.");

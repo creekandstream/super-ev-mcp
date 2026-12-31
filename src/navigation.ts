@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { UserError } from "./config.js";
+import { REQUEST_TIMEOUT_MS, UserError } from "./config.js";
 
 const text = z.string().trim().min(1);
 const photonResponse = z.object({
@@ -27,7 +27,7 @@ export async function navigationAddress(destination: string): Promise<string> {
   let result: z.infer<typeof photonResponse> | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: "error" });
+      const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), redirect: "error" });
       if (!response.ok) break;
       result = photonResponse.parse(await response.json());
       break;

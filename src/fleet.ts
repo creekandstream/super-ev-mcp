@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { request as httpsRequest } from "node:https";
 import { setTimeout as wait } from "node:timers/promises";
 import { z } from "zod";
-import { type Config, regions, UserError } from "./config.js";
+import { type Config, regions, REQUEST_TIMEOUT_MS, UserError, vinSuffix } from "./config.js";
 
 type ObjectData = Record<string, unknown>;
 export function object(value: unknown): ObjectData {
@@ -15,12 +15,16 @@ export class HttpError extends UserError {
   }
 }
 
+function uncertainOutcomeError() {
+  return new UserError("Command outcome is uncertain. Verify the vehicle state before sending another request.");
+}
+
 export async function jsonRequest(url: string, token: string, body?: ObjectData, request = fetch) {
   const response = await request(url, {
     method: body === undefined ? "GET" : "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
-    redirect: "error", signal: AbortSignal.timeout(15000),
+    redirect: "error", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) throw new HttpError(response.status);
   return object(await response.json()).response;
@@ -116,7 +120,7 @@ export class Fleet {
   }
 
   async list() {
-    return (await this.vehicles()).map(({ vin, state }) => ({ vehicle: vin.slice(-4), state }));
+    return (await this.vehicles()).map(({ vin, state }) => ({ vehicle: vinSuffix(vin), state }));
   }
 
   async resolve(selector: string) {
@@ -145,10 +149,10 @@ export class Fleet {
     const route = cached ? "vehicle_data_cached" : `vehicle_data?endpoints=${encodeURIComponent(endpoints)}`;
     try {
       const data = safeSnapshot.parse(object(await this.api(`/${vin}/${route}`)));
-      return { vehicle: vin.slice(-4), state, source: cached ? "cached" : "live", data };
+      return { vehicle: vinSuffix(vin), state, source: cached ? "cached" : "live", data };
     } catch (error) {
       if (cached && error instanceof HttpError && [404, 412].includes(error.status)) {
-        return { vehicle: vin.slice(-4), state, source: "unavailable", data: null };
+        return { vehicle: vinSuffix(vin), state, source: "unavailable", data: null };
       }
       throw error;
     }
@@ -159,7 +163,7 @@ export class Fleet {
     const response = object(await this.api(`/${vin}/vehicle_data?endpoints=location_data`));
     const coordinates = location.safeParse(response.drive_state ?? response.location_data);
     if (!coordinates.success) throw new UserError("Location is unavailable. Check vehicle_location consent and private data permissions.");
-    return { vehicle: vin.slice(-4), ...coordinates.data };
+    return { vehicle: vinSuffix(vin), ...coordinates.data };
   }
 
   private async ensureOnline(vin: string, wake: boolean | undefined) {
@@ -193,7 +197,7 @@ export class Fleet {
     const status = object(await this.api("/fleet_status", { vins: [vin] }));
     const info = object(object(status.vehicle_info)[vin]);
     return {
-      vehicle: vin.slice(-4),
+      vehicle: vinSuffix(vin),
       paired: Array.isArray(status.key_paired_vins) && status.key_paired_vins.includes(vin),
       // The proxy can fall back to REST on legacy hardware. Require the signed protocol.
       signedProtocol: info.vehicle_command_protocol_required === true &&
@@ -216,10 +220,10 @@ export class Fleet {
         throw new UserError("Tesla rejected the navigation destination. Pass a full street address including the city, region, and postal code where applicable.");
       }
       if (error instanceof HttpError && error.status < 500 && ![408, 425, 499].includes(error.status)) throw error;
-      throw new UserError("Command outcome is uncertain. Verify the vehicle state before sending another request.");
+      throw uncertainOutcomeError();
     }
     if (object(result).result === false) throw new UserError("Tesla declined the command.");
-    if (object(result).result !== true) throw new UserError("Command outcome is uncertain. Verify the vehicle state before sending another request.");
-    return { vehicle: vin.slice(-4), result: true };
+    if (object(result).result !== true) throw uncertainOutcomeError();
+    return { vehicle: vinSuffix(vin), result: true };
   }
 }

@@ -4,7 +4,7 @@ import { mkdir, open } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { startLogin, TokenStore } from "./auth.js";
-import { type Config, UserError } from "./config.js";
+import { type Config, UserError, vinSuffix } from "./config.js";
 import { Fleet } from "./fleet.js";
 import { navigationAddress } from "./navigation.js";
 
@@ -32,7 +32,7 @@ export async function audit(config: Config, tool: string, vehicle: string | unde
     constants.O_APPEND | constants.O_CREAT | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600);
   try {
     await log.writeFile(JSON.stringify({ timestamp: new Date().toISOString(), tool,
-      vehicle: vehicle?.slice(-4) ?? null, params: safe, status }) + "\n");
+      vehicle: vinSuffix(vehicle), params: safe, status }) + "\n");
   } finally {
     await log.close();
   }
