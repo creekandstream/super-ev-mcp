@@ -96,3 +96,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
 
 export type Config = ReturnType<typeof loadConfig>;
 export const publicKeyPath = "/.well-known/appspecific/com.tesla.3p.public-key.pem";
+export const REQUEST_TIMEOUT_MS = 15000;
+
+export function vinSuffix(vin: string): string;
+export function vinSuffix(vin: string | null | undefined): string | null;
+export function vinSuffix(vin: string | null | undefined): string | null {
+  return vin == null ? null : vin.slice(-4);
+}

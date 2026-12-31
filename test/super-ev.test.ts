@@ -6,7 +6,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { authorization, defaultScopes, TokenStore } from "../src/auth.js";
-import { loadConfig, regions, type Config } from "../src/config.js";
+import { loadConfig, regions, REQUEST_TIMEOUT_MS, type Config } from "../src/config.js";
 import { Fleet, HttpError } from "../src/fleet.js";
 import { navigationAddress } from "../src/navigation.js";
 import { audit, createServer } from "../src/server.js";
@@ -200,7 +200,7 @@ test.each(["AbortError", "TimeoutError"])("Photon retries after %s", async (erro
     await expect(navigationAddress("Costco Wholesale, Norton Healthcare Boulevard, Louisville, KY"))
       .resolves.toBe(costcoAddress);
     expect(geocode).toHaveBeenCalledTimes(2);
-    expect(timeout.mock.calls).toEqual([[15000], [15000]]);
+    expect(timeout.mock.calls).toEqual([[REQUEST_TIMEOUT_MS], [REQUEST_TIMEOUT_MS]]);
     expect(geocode.mock.calls[0][1]?.signal).not.toBe(geocode.mock.calls[1][1]?.signal);
   } finally {
     timeout.mockRestore();
@@ -311,4 +311,24 @@ test("keygen refuses a repo path and generates P-256 keys only in temporary stor
     createPublicKey(replacement).export({ type: "spki", format: "pem" }),
   );
   expect((await stat(config.keyFile)).mode & 0o777).toBe(0o600);
+});
+
+test("guards src/ against raw .slice(-4) and literal 15000 outside their definitions", async () => {
+  const entries = await readdir("src", { recursive: true });
+  const violations: string[] = [];
+  for (const entry of entries) {
+    if (!entry.endsWith(".ts")) continue;
+    const file = join("src", entry);
+    const lines = (await readFile(file, "utf8")).split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.includes(".slice(-4)") && !(file === join("src", "config.ts") && line.includes("return vin == null ? null : vin.slice(-4);"))) {
+        violations.push(`${file}:${i + 1}: use vinSuffix() from src/config.ts instead of .slice(-4)`);
+      }
+      if (/\b15000\b/.test(line) && !(file === join("src", "config.ts") && line.includes("export const REQUEST_TIMEOUT_MS = 15000;"))) {
+        violations.push(`${file}:${i + 1}: use REQUEST_TIMEOUT_MS from src/config.ts instead of literal 15000`);
+      }
+    }
+  }
+  expect(violations, violations.join("\n")).toEqual([]);
 });
